@@ -105,19 +105,19 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
-const RB='roproxy.com';                         // єдина зовнішня залежність для аватарів
-const API_BASE='https://ТВІЙ-СЕРВЕР.wispbyte.com';   // адреса сервера на Wispbyte, обов'язково https, без / в кінці
+const RB='roproxy.com';                         
+const API_BASE='https://avatarlinks.wispbyte.app:12597';
 const BASE=API_BASE||location.origin;
-const UPLOAD_API=BASE;                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
+const UPLOAD_API=BASE;                            
 const rb=(sub,p)=>`https://${sub}.${RB}${p}`;
 
 function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));history.replaceState(null,'','#'+t)}
 document.querySelectorAll('.tabs a').forEach(a=>{a.onclick=()=>tab(a.dataset.t);a.onkeydown=e=>{if(e.key==='Enter')tab(a.dataset.t)}});
 if(location.hash.length>1&&document.getElementById(location.hash.slice(1)))tab(location.hash.slice(1));
 
-// ================= Roblox =================
+
 const TYPE={full:'avatar',bust:'avatar-bust',head:'avatar-headshot'};
-const LADDER=[420,352,180,150,100];            // розміри, які підтримує Roblox, від найбільшого
+const LADDER=[420,352,180,150,100];        
 async function tfetch(url,opts,ms=20000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
 async function rfetch(url,opts,tries=5){
   let last;
@@ -127,9 +127,6 @@ async function rfetch(url,opts,tries=5){
   }
   throw new Error('Не вдалося з\'єднатися з Roblox: '+(last&&last.message||'помилка'));
 }
-// Пошук ніків без «попередньої перевірки» браузера (preflight), яку roproxy не проходить:
-// 1) POST з простим типом text/plain (одним запитом до 100 ніків);
-// 2) якщо не вийшло, GET-пошук по одному ніку (GET не потребує preflight).
 let userMode=null,searchDead=false;
 async function resolveBatch(names){
   const m=new Map(),put=u=>m.set(String(u.requestedUsername||u.name).toLowerCase(),{id:u.id,name:u.name});
@@ -143,7 +140,7 @@ async function resolveBatch(names){
       if(r.ok){userMode='post';for(const u of (await r.json()).data||[])put(u);return m}
       if(r.status>=500||r.status===429)throw new Error('Roblox зайнятий ('+r.status+')');
     }catch(e){if(/зайнятий/.test(e.message))throw e}
-    userMode='get';                                  // POST недоступний, далі лише GET
+    userMode='get';                                 
   }
   let fails=0;
   await pool(names,4,async n=>{
@@ -158,11 +155,11 @@ async function resolveBatch(names){
   if(!m.size&&fails===names.length)throw new Error('Немає зв\'язку з '+RB+'. Перевір інтернет або спробуй пізніше.');
   return m;
 }
-async function thumbs(ids,type,size){               // до 100 аватарів за один запит, формат WebP
+async function thumbs(ids,type,size){               
   const out=new Map();let want=[...ids];
   for(let a=0;a<8&&want.length;a++){
     const r=await rfetch(rb('thumbnails',`/v1/users/${TYPE[type]}?userIds=${want.join(',')}&size=${size}x${size}&format=Webp&isCircular=false`));
-    if(r.status===400)return null;                   // цей розмір не підтримується
+    if(r.status===400)return null;                  
     if(!r.ok)throw new Error('Roblox thumbnails: '+r.status);
     const still=[];
     for(const d of (await r.json()).data||[]){if(d.state==='Pending')still.push(d.targetId);else out.set(d.targetId,{state:d.state,url:d.imageUrl})}
@@ -173,7 +170,7 @@ async function thumbs(ids,type,size){               // до 100 аватарів
 }
 async function pool(list,n,fn){const q=[...list];await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
 
-// ядро: приймає список ніків, повертає результати; ui — необов'язковий (оновлення плиток)
+
 async function runNames(names,o,upd=()=>{}){
   const res=names.map(n=>({name:n,status:'wait'}));
   const fail=(i,m)=>{res[i].status='err';res[i].msg=m;upd(i,res)};
