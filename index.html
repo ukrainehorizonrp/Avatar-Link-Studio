@@ -59,12 +59,13 @@ button:disabled{opacity:.5;cursor:wait}
     <textarea id="names" placeholder="Builderman&#10;Roblox&#10;…по одному в рядок"></textarea>
     <div class="row">
       <label>Вигляд<select id="rtype"><option value="full">Весь аватар</option><option value="bust">Бюст</option><option value="head">Голова</option></select></label>
-      <label>Макс. вага файлу<select id="rlim"><option value="10240">10 КБ</option><option value="15360">15 КБ</option><option value="20480" selected>20 КБ</option><option value="30720">30 КБ</option><option value="0">Без ліміту (420 px)</option></select></label>
+      <label>Макс. вага файлу<select id="rlim"><option value="10240">10 КБ</option><option value="15360">15 КБ</option><option value="20480">20 КБ</option><option value="30720">30 КБ</option><option value="0" selected>Без ліміту (420 px)</option></select></label>
+      <label>Формат<select id="rfmt"><option value="webp">WebP</option><option value="png">PNG</option><option value="jpg">JPG</option></select></label>
       <button id="rgo">Створити посилання</button>
     </div>
     <div class="bar"><i id="rbar"></i></div>
     <div class="row" style="margin-top:12px"><button class="sec" id="rcopy">Копіювати всі посилання</button><button class="sec" id="rcsv">Скачати CSV</button><span class="sum" id="rsum"></span></div>
-    <p class="note">Посилання готове одразу, як тільки Roblox віддав зображення (зазвичай 1–3 секунди). Це прямі посилання на сервери Roblox, тому кожен аватар унікальний сам по собі й нічого запам'ятовувати не потрібно.</p>
+    <p class="note">Посилання готове одразу, як тільки Roblox віддав зображення (зазвичай 1–3 секунди). Посилання має вигляд сайт/нік/photo.webp: сайт сам бере аватар у Roblox, переводить у потрібний формат і зберігає у власному сховищі.</p>
   </div>
   <div class="tiles" id="rtiles"></div>
 </section>
@@ -96,7 +97,6 @@ button:disabled{opacity:.5;cursor:wait}
   </div>
   <div class="tiles" id="utiles"></div>
 </section>
-<p class="note" style="text-align:center;margin-top:40px">Версія 3 · пошук ніків без preflight</p>
 </main>
 
 <script>
@@ -105,9 +105,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
-console.info('Avatar Link Studio, версія 3');
 const RB='roproxy.com';                         // єдина зовнішня залежність для аватарів
-const UPLOAD_API='';                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
+const API_BASE='https://ТВІЙ-СЕРВЕР.wispbyte.com';   // адреса сервера на Wispbyte, обов'язково https, без / в кінці
+const BASE=API_BASE||location.origin;
+const UPLOAD_API=BASE;                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
 const rb=(sub,p)=>`https://${sub}.${RB}${p}`;
 
 function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));history.replaceState(null,'','#'+t)}
@@ -223,15 +224,23 @@ $('#rgo').onclick=async()=>{
   const seen=new Set(),names=$('#names').value.split(/[\s,;]+/).map(s=>s.trim()).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase()));
   if(!names.length)return;
   $('#rgo').disabled=true;$('#rtiles').innerHTML='';results=[];
-  const tiles=names.map(n=>mkTile($('#rtiles'),n));
-  let finished=0,bad=0;
-  const upd=(i,res)=>{results=res;finished++;if(res[i].status==='err')bad++;tiles[i](res[i]);$('#rbar').style.width=finished/names.length*100+'%';$('#rsum').textContent=`${finished}/${names.length} · помилок: ${bad}`};
-  try{
-    results=await runNames(names,{type:$('#rtype').value,limit:+$('#rlim').value},upd);
-    const failed=results.filter(r=>r.status!=='ok').map(r=>r.name);
-    $('#rsum').textContent=`Готово: ${results.length-failed.length} з ${results.length}`+(failed.length?`. Невдалі ніки повернуто в поле, натисни кнопку ще раз.`:'');
-    if(failed.length)$('#names').value=failed.join('\n');
-  }catch(e){$('#rsum').textContent='Помилка: '+e.message}
+  const tiles=names.map(n=>mkTile($('#rtiles'),n)),q=new URLSearchParams(),lim=+$('#rlim').value,type=$('#rtype').value;
+  if(type!=='full')q.set('type',type);if(lim)q.set('max',lim/1024);
+  const qs=q.toString()?'?'+q:'',ext=$('#rfmt').value;let done=0,bad=0;
+  await pool(names.map((_,i)=>i),3,async i=>{
+    const n=names[i],r={name:n};
+    try{
+      if(!/^[A-Za-z0-9_]{3,20}$/.test(n))throw new Error('Некоректний нік');
+      r.url=`${BASE}/${n}/.${ext}${qs}`;
+      const resp=await tfetch(r.url,undefined,60000);
+      if(!resp.ok)throw new Error((await resp.json().catch(()=>({}))).error||'Помилка '+resp.status);
+      r.bytes=(await resp.blob()).size;r.px=+resp.headers.get('x-size')||'оригінал';r.over=!!(lim&&r.bytes>lim);r.status='ok';
+    }catch(e){r.status='err';r.msg=e.message||'Помилка';bad++}
+    results.push(r);tiles[i](r);done++;
+    $('#rbar').style.width=done/names.length*100+'%';$('#rsum').textContent=`${done}/${names.length} · помилок: ${bad}`;
+  });
+  const failed=results.filter(r=>r.status!=='ok').map(r=>r.name);
+  if(failed.length)$('#names').value=failed.join('\n');
   $('#rgo').disabled=false;
 };
 $('#rcopy').onclick=()=>copy(results.filter(r=>r.status==='ok').map(r=>r.url).join('\n'));
