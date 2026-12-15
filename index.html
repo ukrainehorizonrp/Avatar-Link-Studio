@@ -106,7 +106,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
-const API_BASE='';   // порожньо = сайт відкривається з самого сервера
+const API_BASE='http://avatarlinks.wispbyte.app:12597';   // адреса сервера на Wispbyte, без / в кінці. Якщо відкриється https-версія, постав https
 const BASE=API_BASE||location.origin;
 const UPLOAD_API=BASE;                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
 
