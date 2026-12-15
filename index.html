@@ -116,18 +116,43 @@ if(location.hash.length>1&&document.getElementById(location.hash.slice(1)))tab(l
 const TYPE={full:'avatar',bust:'avatar-bust',head:'avatar-headshot'};
 const LADDER=[420,352,180,150,100];            // розміри, які підтримує Roblox, від найбільшого
 async function tfetch(url,opts,ms=20000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
-async function rfetch(url,opts){
+async function rfetch(url,opts,tries=5){
   let last;
-  for(let i=0;i<5;i++){
+  for(let i=0;i<tries;i++){
     try{const r=await tfetch(url,opts);if(r.status===429||r.status>=500){last=new Error('Roblox зайнятий ('+r.status+')');await sleep(1500*(i+1));continue}return r}
     catch(e){last=e;await sleep(800*(i+1))}
   }
   throw new Error('Не вдалося з\'єднатися з Roblox: '+(last&&last.message||'помилка'));
 }
-async function resolveBatch(names){                 // до 100 ніків за один запит
-  const r=await rfetch(rb('users','/v1/usernames/users'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:names,excludeBannedUsers:false})});
-  if(!r.ok)throw new Error('Roblox API: '+r.status);
-  const m=new Map();for(const u of (await r.json()).data||[])m.set(String(u.requestedUsername||u.name).toLowerCase(),{id:u.id,name:u.name});
+// Пошук ніків без «попередньої перевірки» браузера (preflight), яку roproxy не проходить:
+// 1) POST з простим типом text/plain (одним запитом до 100 ніків);
+// 2) якщо не вийшло, GET-пошук по одному ніку (GET не потребує preflight).
+let userMode=null,searchDead=false;
+async function resolveBatch(names){
+  const m=new Map(),put=u=>m.set(String(u.requestedUsername||u.name).toLowerCase(),{id:u.id,name:u.name});
+  if(userMode!=='get'){
+    try{
+      let r;
+      for(let i=0;i<3;i++){
+        r=await tfetch(rb('users','/v1/usernames/users'),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({usernames:names,excludeBannedUsers:false})});
+        if(r.status===429){await sleep(1500*(i+1));continue}break;
+      }
+      if(r.ok){userMode='post';for(const u of (await r.json()).data||[])put(u);return m}
+      if(r.status>=500||r.status===429)throw new Error('Roblox зайнятий ('+r.status+')');
+    }catch(e){if(/зайнятий/.test(e.message))throw e}
+    userMode='get';                                  // POST недоступний, далі лише GET
+  }
+  let fails=0;
+  await pool(names,4,async n=>{
+    if(searchDead){fails++;return}
+    try{
+      const r=await rfetch(rb('users',`/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`),undefined,3);
+      if(!r.ok)return;
+      const hit=((await r.json()).data||[]).find(u=>String(u.name).toLowerCase()===n.toLowerCase());
+      if(hit)m.set(n.toLowerCase(),{id:hit.id,name:hit.name});
+    }catch(e){fails++;if(/з'єднатися/.test(e.message))searchDead=true}
+  });
+  if(!m.size&&fails===names.length)throw new Error('Немає зв\'язку з '+RB+'. Перевір інтернет або спробуй пізніше.');
   return m;
 }
 async function thumbs(ids,type,size){               // до 100 аватарів за один запит, формат WebP
