@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Avatar Link Studio</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--bg:#f1eeff;--ink:#1b1340;--mute:#6b6590;--card:#fff;--line:#e0dbf7;--soft:#f7f5ff;--v:#6c47ff;--v2:#5233e6;--mint:#12c99b;--sun:#ffe56b;--err:#d93a4a;--sh:0 1px 2px rgba(40,20,120,.06),0 24px 48px -28px rgba(70,40,200,.35)}
 @media(prefers-color-scheme:dark){:root{--bg:#120e26;--ink:#f1eeff;--mute:#a49ec8;--card:#1c1738;--line:#2f2858;--soft:#241e46;--v:#8b6dff;--v2:#a58cff;--sh:0 24px 48px -28px rgba(0,0,0,.7)}}
@@ -54,7 +55,7 @@ button:disabled{opacity:.5;cursor:wait}
 
 <section id="rb" class="on">
   <h2>Нік у Roblox, готове посилання</h2>
-  <p class="sub">Встав ніки. Сайт знайде аватар без фону у форматі WebP, сам підбере розмір так, щоб файл важив не більше ліміту, і одразу дасть пряме посилання. Реєстрація й налаштування не потрібні.</p>
+  <p class="sub">Встав ніки. Сайт знайде аватар без фону у форматі WebP, підбере розмір так, щоб файл важив не більше ліміту, і дасть пряме посилання. Реєстрація й налаштування не потрібні.</p>
   <div class="panel">
     <textarea id="names" placeholder="Builderman&#10;Roblox&#10;…по одному в рядок"></textarea>
     <div class="row">
@@ -65,7 +66,7 @@ button:disabled{opacity:.5;cursor:wait}
     </div>
     <div class="bar"><i id="rbar"></i></div>
     <div class="row" style="margin-top:12px"><button class="sec" id="rcopy">Копіювати всі посилання</button><button class="sec" id="rcsv">Скачати CSV</button><span class="sum" id="rsum"></span></div>
-    <p class="note">Посилання готове одразу, як тільки Roblox віддав зображення (зазвичай 1–3 секунди). Посилання має вигляд сайт/нік/photo.webp: сайт сам бере аватар у Roblox, переводить у потрібний формат і зберігає у власному сховищі.</p>
+    <p class="note">Посилання створюється миттєво й має вигляд сайт/нік/.webp. Сам аватар сервер бере з Roblox під час першого відкриття посилання (кілька секунд), переводить у потрібний формат і далі віддає зі свого сховища.</p>
   </div>
   <div class="tiles" id="rtiles"></div>
 </section>
@@ -105,144 +106,50 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
-const RB='roproxy.com';                         
-const API_BASE='https://avatarlinks.wispbyte.app:12597';
+const API_BASE='http://avatarlinks.wispbyte.app:12597';   // адреса сервера на Wispbyte, без / в кінці. Якщо відкриється https-версія, постав https
 const BASE=API_BASE||location.origin;
-const UPLOAD_API=BASE;                            
-const rb=(sub,p)=>`https://${sub}.${RB}${p}`;
+const UPLOAD_API=BASE;                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
 
 function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));history.replaceState(null,'','#'+t)}
 document.querySelectorAll('.tabs a').forEach(a=>{a.onclick=()=>tab(a.dataset.t);a.onkeydown=e=>{if(e.key==='Enter')tab(a.dataset.t)}});
 if(location.hash.length>1&&document.getElementById(location.hash.slice(1)))tab(location.hash.slice(1));
 
-
-const TYPE={full:'avatar',bust:'avatar-bust',head:'avatar-headshot'};
-const LADDER=[420,352,180,150,100];        
 async function tfetch(url,opts,ms=20000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
-async function rfetch(url,opts,tries=5){
-  let last;
-  for(let i=0;i<tries;i++){
-    try{const r=await tfetch(url,opts);if(r.status===429||r.status>=500){last=new Error('Roblox зайнятий ('+r.status+')');await sleep(1500*(i+1));continue}return r}
-    catch(e){last=e;await sleep(800*(i+1))}
-  }
-  throw new Error('Не вдалося з\'єднатися з Roblox: '+(last&&last.message||'помилка'));
-}
-let userMode=null,searchDead=false;
-async function resolveBatch(names){
-  const m=new Map(),put=u=>m.set(String(u.requestedUsername||u.name).toLowerCase(),{id:u.id,name:u.name});
-  if(userMode!=='get'){
-    try{
-      let r;
-      for(let i=0;i<3;i++){
-        r=await tfetch(rb('users','/v1/usernames/users'),{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({usernames:names,excludeBannedUsers:false})});
-        if(r.status===429){await sleep(1500*(i+1));continue}break;
-      }
-      if(r.ok){userMode='post';for(const u of (await r.json()).data||[])put(u);return m}
-      if(r.status>=500||r.status===429)throw new Error('Roblox зайнятий ('+r.status+')');
-    }catch(e){if(/зайнятий/.test(e.message))throw e}
-    userMode='get';                                 
-  }
-  let fails=0;
-  await pool(names,4,async n=>{
-    if(searchDead){fails++;return}
-    try{
-      const r=await rfetch(rb('users',`/v1/users/search?keyword=${encodeURIComponent(n)}&limit=10`),undefined,3);
-      if(!r.ok)return;
-      const hit=((await r.json()).data||[]).find(u=>String(u.name).toLowerCase()===n.toLowerCase());
-      if(hit)m.set(n.toLowerCase(),{id:hit.id,name:hit.name});
-    }catch(e){fails++;if(/з'єднатися/.test(e.message))searchDead=true}
-  });
-  if(!m.size&&fails===names.length)throw new Error('Немає зв\'язку з '+RB+'. Перевір інтернет або спробуй пізніше.');
-  return m;
-}
-async function thumbs(ids,type,size){               
-  const out=new Map();let want=[...ids];
-  for(let a=0;a<8&&want.length;a++){
-    const r=await rfetch(rb('thumbnails',`/v1/users/${TYPE[type]}?userIds=${want.join(',')}&size=${size}x${size}&format=Webp&isCircular=false`));
-    if(r.status===400)return null;                  
-    if(!r.ok)throw new Error('Roblox thumbnails: '+r.status);
-    const still=[];
-    for(const d of (await r.json()).data||[]){if(d.state==='Pending')still.push(d.targetId);else out.set(d.targetId,{state:d.state,url:d.imageUrl})}
-    want=still;if(want.length)await sleep(900);
-  }
-  want.forEach(id=>out.set(id,{state:'Pending'}));
-  return out;
-}
 async function pool(list,n,fn){const q=[...list];await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
 
-
-async function runNames(names,o,upd=()=>{}){
-  const res=names.map(n=>({name:n,status:'wait'}));
-  const fail=(i,m)=>{res[i].status='err';res[i].msg=m;upd(i,res)};
-  async function chunk(idx){
-    const valid=[];
-    for(const i of idx){/^[A-Za-z0-9_]{3,20}$/.test(res[i].name)?valid.push(i):fail(i,'Некоректний нік')}
-    if(!valid.length)return;
-    let todo=[];
-    try{
-      const map=await resolveBatch(valid.map(i=>res[i].name));
-      for(const i of valid){const u=map.get(res[i].name.toLowerCase());if(u){res[i].id=u.id;res[i].name=u.name;todo.push(i)}else fail(i,'Користувача не знайдено')}
-    }catch(e){valid.forEach(i=>fail(i,e.message));return}
-    const ladder=o.limit?LADDER:[LADDER[0]];
-    for(let r=0;r<ladder.length&&todo.length;r++){
-      const size=ladder[r],last=r===ladder.length-1,next=[];
-      let got;
-      try{got=await thumbs(todo.map(i=>res[i].id),o.type,size)}catch(e){todo.forEach(i=>fail(i,e.message));return}
-      if(!got){if(last)todo.forEach(i=>fail(i,'Roblox не віддав зображення'));continue}
-      await pool(todo,6,async i=>{
-        const t=got.get(res[i].id);
-        if(!t||t.state!=='Completed'||!t.url){fail(i,t&&t.state==='Blocked'?'Аватар заблокований':'Roblox не згенерував аватар');return}
-        let bytes=null;try{const b=await tfetch(t.url);if(b.ok)bytes=(await b.blob()).size}catch{}
-        if(o.limit&&bytes!=null&&bytes>o.limit&&!last){next.push(i);return}
-        Object.assign(res[i],{status:'ok',url:t.url,px:size,bytes,over:!!(o.limit&&bytes!=null&&bytes>o.limit)});upd(i,res);
-      });
-      todo=next;
-    }
-  }
-  for(let i=0;i<names.length;i+=50)await chunk(Array.from({length:Math.min(50,names.length-i)},(_,k)=>i+k));
-  return res;
-}
-
-function mkTile(parent,name){
+function mkTile(parent,name,preview=true){
   const d=document.createElement('div');d.className='tile';
-  d.innerHTML=`<div class="im"></div><b>${esc(name)}</b><span class="chip">пошук…</span><span class="lk"></span><button class="sec" hidden>Копіювати посилання</button>`;
+  d.innerHTML=`${preview?'<div class="im"></div>':''}<b>${esc(name)}</b><span class="chip">зачекай…</span><span class="lk"></span><button class="sec" hidden>Копіювати посилання</button>`;
   parent.append(d);
   const chip=d.querySelector('.chip'),btn=d.querySelector('button'),im=d.querySelector('.im'),lk=d.querySelector('.lk');
   return r=>{
     if(r.status==='err'){chip.textContent=r.msg;chip.className='chip err';return}
-    im.innerHTML=`<img src="${esc(r.url)}" alt="" loading="lazy">`;
-    chip.textContent=(r.bytes!=null?kb(r.bytes):'вага невідома')+' · '+(typeof r.px==='number'?r.px+' px':'оригінал')+(r.over?' · більше ліміту':'');
-    chip.className='chip '+(r.over?'warn':'ok');lk.textContent=r.url;btn.hidden=false;
+    if(im&&r.preview)im.innerHTML=`<img src="${esc(r.preview)}" alt="">`;
+    chip.textContent=r.note||((r.bytes!=null?kb(r.bytes):'')+(typeof r.px==='number'?' · '+r.px+' px':'')+(r.over?' · більше ліміту':''));
+    chip.className='chip '+(r.over?'warn':'ok');lk.textContent=r.url;lk.title=r.url;btn.hidden=false;
     btn.onclick=()=>{copy(r.url);btn.textContent='Скопійовано';setTimeout(()=>btn.textContent='Копіювати посилання',1200)};
   };
 }
 let results=[];
-$('#rgo').onclick=async()=>{
+$('#rgo').onclick=()=>{
   const seen=new Set(),names=$('#names').value.split(/[\s,;]+/).map(s=>s.trim()).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase()));
   if(!names.length)return;
-  $('#rgo').disabled=true;$('#rtiles').innerHTML='';results=[];
-  const tiles=names.map(n=>mkTile($('#rtiles'),n)),q=new URLSearchParams(),lim=+$('#rlim').value,type=$('#rtype').value;
+  $('#rtiles').innerHTML='';results=[];
+  const lim=+$('#rlim').value,type=$('#rtype').value,ext=$('#rfmt').value,q=new URLSearchParams(),bad=[];
   if(type!=='full')q.set('type',type);if(lim)q.set('max',lim/1024);
-  const qs=q.toString()?'?'+q:'',ext=$('#rfmt').value;let done=0,bad=0;
-  await pool(names.map((_,i)=>i),3,async i=>{
-    const n=names[i],r={name:n};
-    try{
-      if(!/^[A-Za-z0-9_]{3,20}$/.test(n))throw new Error('Некоректний нік');
-      r.url=`${BASE}/${n}/.${ext}${qs}`;
-      const resp=await tfetch(r.url,undefined,60000);
-      if(!resp.ok)throw new Error((await resp.json().catch(()=>({}))).error||'Помилка '+resp.status);
-      r.bytes=(await resp.blob()).size;r.px=+resp.headers.get('x-size')||'оригінал';r.over=!!(lim&&r.bytes>lim);r.status='ok';
-    }catch(e){r.status='err';r.msg=e.message||'Помилка';bad++}
-    results.push(r);tiles[i](r);done++;
-    $('#rbar').style.width=done/names.length*100+'%';$('#rsum').textContent=`${done}/${names.length} · помилок: ${bad}`;
-  });
-  const failed=results.filter(r=>r.status!=='ok').map(r=>r.name);
-  if(failed.length)$('#names').value=failed.join('\n');
-  $('#rgo').disabled=false;
+  const qs=q.toString()?'?'+q:'';
+  for(const n of names){
+    const t=mkTile($('#rtiles'),n,false);
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(n)){bad.push(n);t({status:'err',msg:'Некоректний нік'});continue}
+    const r={name:n,status:'ok',url:`${BASE}/${n}/.${ext}${qs}`,note:ext.toUpperCase()+' · '+(lim?'до '+lim/1024+' КБ':'до 420 px')};
+    results.push(r);t(r);
+  }
+  $('#rbar').style.width='100%';$('#rsum').textContent=`Готово: ${results.length}`+(bad.length?`, некоректних: ${bad.length}`:'');
+  if(bad.length)$('#names').value=bad.join('\n');
 };
 $('#rcopy').onclick=()=>copy(results.filter(r=>r.status==='ok').map(r=>r.url).join('\n'));
 const download=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
-$('#rcsv').onclick=()=>download('avatars.csv',new Blob(['nick,roblox_id,px,bytes,url\n'+results.filter(r=>r.status==='ok').map(r=>[r.name,r.id,r.px,r.bytes??'',r.url].join(',')).join('\n')],{type:'text/csv'}));
+$('#rcsv').onclick=()=>download('avatars.csv',new Blob(['nick,url\n'+results.map(r=>[r.name,r.url].join(',')).join('\n')],{type:'text/csv'}));
 
 // ================= Розумне стиснення фото =================
 const canvasOf=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -366,13 +273,14 @@ async function uploadBlob(blob){
     }catch(e){if(e.final)throw e;last=e}
     await sleep(800*(i+1));
   }
-  throw new Error(last&&last.message||'Не вдалося завантажити');
+  throw new Error(/abort|fetch|network|load/i.test(last&&last.message||'')?'Немає зв\'язку із сервером':(last&&last.message||'Не вдалося завантажити'));
 }
 let uRes=[];
 zone($('#udrop'),$('#ufile'),async files=>{
   files=files.filter(f=>f.type.startsWith('image/'));if(!files.length)return;
   const limit=+$('#ulim').value,tiles=files.map(f=>mkTile($('#utiles'),f.name));
   if(!UPLOAD_API){tiles.forEach(t=>t({status:'err',msg:'Не вказано UPLOAD_API у index.html'}));return}
+  if(location.protocol==='https:'&&/^http:/.test(UPLOAD_API)){tiles.forEach(t=>t({status:'err',msg:'Сервер має бути за https-адресою'}));return}
   let done=0,bad=0;
   await pool(files.map((_,i)=>i),3,async i=>{
     const f=files[i],r={name:f.name};
@@ -380,7 +288,7 @@ zone($('#udrop'),$('#ufile'),async files=>{
       let blob=f,w=null;
       if(limit){const x=await fitBudget(f,limit);blob=x.blob;w=x.w;r.over=blob.size>limit}
       else if(f.size>1500000)throw new Error('Файл більший за 1.5 МБ');
-      r.url=await uploadBlob(blob);r.bytes=blob.size;r.px=w||'orig';r.status='ok';
+      r.url=await uploadBlob(blob);r.preview=URL.createObjectURL(blob);r.bytes=blob.size;r.px=w||'orig';r.status='ok';
     }catch(e){r.status='err';r.msg=e.message||'Помилка';bad++}
     uRes.push(r);tiles[i](r);done++;$('#usum').textContent=`${done}/${files.length} · помилок: ${bad}`;
   });
