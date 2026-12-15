@@ -96,6 +96,7 @@ button:disabled{opacity:.5;cursor:wait}
   </div>
   <div class="tiles" id="utiles"></div>
 </section>
+<p class="note" style="text-align:center;margin-top:40px">Версія 3 · пошук ніків без preflight</p>
 </main>
 
 <script>
@@ -104,6 +105,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
+console.info('Avatar Link Studio, версія 3');
 const RB='roproxy.com';                         // єдина зовнішня залежність для аватарів
 const UPLOAD_API='';                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
 const rb=(sub,p)=>`https://${sub}.${RB}${p}`;
