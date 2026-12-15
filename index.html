@@ -66,7 +66,7 @@ button:disabled{opacity:.5;cursor:wait}
     </div>
     <div class="bar"><i id="rbar"></i></div>
     <div class="row" style="margin-top:12px"><button class="sec" id="rcopy">Копіювати всі посилання</button><button class="sec" id="rcsv">Скачати CSV</button><span class="sum" id="rsum"></span></div>
-    <p class="note">Посилання створюється миттєво й має вигляд сайт/нік/.webp. Сам аватар сервер бере з Roblox під час першого відкриття посилання (кілька секунд), переводить у потрібний формат і далі віддає зі свого сховища.</p>
+    <p class="note">Сервер бере аватар у Roblox, переводить у потрібний формат і зберігає у себе на диску. Посилання має вигляд сайт/нік/.webp і лишається постійним; повторне натискання створює аватар заново.</p>
   </div>
   <div class="tiles" id="rtiles"></div>
 </section>
@@ -131,21 +131,28 @@ function mkTile(parent,name,preview=true){
   };
 }
 let results=[];
-$('#rgo').onclick=()=>{
+$('#rgo').onclick=async()=>{
   const seen=new Set(),names=$('#names').value.split(/[\s,;]+/).map(s=>s.trim()).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase()));
   if(!names.length)return;
-  $('#rtiles').innerHTML='';results=[];
-  const lim=+$('#rlim').value,type=$('#rtype').value,ext=$('#rfmt').value,q=new URLSearchParams(),bad=[];
-  if(type!=='full')q.set('type',type);if(lim)q.set('max',lim/1024);
-  const qs=q.toString()?'?'+q:'';
-  for(const n of names){
-    const t=mkTile($('#rtiles'),n,false);
-    if(!/^[A-Za-z0-9_]{3,20}$/.test(n)){bad.push(n);t({status:'err',msg:'Некоректний нік'});continue}
-    const r={name:n,status:'ok',url:`${BASE}/${n}/.${ext}${qs}`,note:ext.toUpperCase()+' · '+(lim?'до '+lim/1024+' КБ':'до 420 px')};
-    results.push(r);t(r);
-  }
-  $('#rbar').style.width='100%';$('#rsum').textContent=`Готово: ${results.length}`+(bad.length?`, некоректних: ${bad.length}`:'');
-  if(bad.length)$('#names').value=bad.join('\n');
+  if(location.protocol==='https:'&&/^http:/.test(BASE)){$('#rsum').innerHTML='Цю сторінку браузер не пускає до сервера. Відкрий сайт за адресою сервера: <a href="'+esc(BASE)+'/">'+esc(BASE)+'/</a>';return}
+  $('#rgo').disabled=true;$('#rtiles').innerHTML='';results=[];$('#rbar').style.width='0';
+  const lim=+$('#rlim').value,type=$('#rtype').value,ext=$('#rfmt').value;
+  const tiles=names.map(n=>mkTile($('#rtiles'),n,false));let done=0,bad=0;
+  await pool(names.map((_,i)=>i),2,async i=>{
+    const n=names[i],r={name:n};
+    try{
+      if(!/^[A-Za-z0-9_]{3,20}$/.test(n))throw new Error('Некоректний нік');
+      const resp=await tfetch(`${BASE}/make?nick=${encodeURIComponent(n)}&fmt=${ext}&type=${type}&max=${lim?lim/1024:0}`,undefined,90000);
+      const j=await resp.json().catch(()=>({}));
+      if(!resp.ok)throw new Error(j.error||'Помилка сервера ('+resp.status+')');
+      Object.assign(r,{url:j.url,bytes:j.bytes,px:j.size,over:!!(lim&&j.bytes>lim),status:'ok'});
+    }catch(e){r.status='err';r.msg=/abort|fetch|network|load/i.test(e.message)?'Немає зв\'язку із сервером':e.message;bad++}
+    if(r.status==='ok')results.push(r);tiles[i](r);done++;
+    $('#rbar').style.width=done/names.length*100+'%';$('#rsum').textContent=`${done}/${names.length} · помилок: ${bad}`;
+  });
+  $('#rsum').textContent=`Збережено на сервері: ${results.length} з ${names.length}`+(bad?'. Невдалі ніки повернуто в поле.':'');
+  const failed=names.filter(n=>!results.some(r=>r.name===n));if(failed.length)$('#names').value=failed.join('\n');
+  $('#rgo').disabled=false;
 };
 $('#rcopy').onclick=()=>copy(results.filter(r=>r.status==='ok').map(r=>r.url).join('\n'));
 const download=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
