@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar Link Studio</title>
+<style>
+:root{--bg:#f1eeff;--ink:#1b1340;--mute:#6b6590;--card:#fff;--line:#e0dbf7;--soft:#f7f5ff;--v:#6c47ff;--v2:#5233e6;--mint:#12c99b;--sun:#ffe56b;--err:#d93a4a;--sh:0 1px 2px rgba(40,20,120,.06),0 24px 48px -28px rgba(70,40,200,.35)}
+@media(prefers-color-scheme:dark){:root{--bg:#120e26;--ink:#f1eeff;--mute:#a49ec8;--card:#1c1738;--line:#2f2858;--soft:#241e46;--v:#8b6dff;--v2:#a58cff;--sh:0 24px 48px -28px rgba(0,0,0,.7)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;line-height:1.45;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px clamp(16px,4vw,48px);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;margin-right:auto}
+.mark{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:26px;height:26px}.mark i{background:var(--v);border-radius:4px}.mark i:nth-child(2){background:var(--mint)}.mark i:nth-child(3){background:var(--sun)}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs a{padding:9px 18px;border-radius:999px;font-weight:700;font-size:14px;color:var(--mute);cursor:pointer;white-space:nowrap;user-select:none}
+.tabs a.on{background:var(--ink);color:var(--bg)}
+main{max-width:1040px;margin:0 auto;padding:18px clamp(16px,4vw,48px) 80px}
+section{display:none}section.on{display:block}
+h2{font-size:clamp(32px,5.4vw,54px);letter-spacing:-.035em;line-height:1.02;margin:22px 0 10px;font-weight:800;max-width:16ch}
+.sub{color:var(--mute);max-width:62ch;margin:0 0 24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--sh)}
+textarea{width:100%;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;padding:13px 14px;font:inherit;min-height:120px;resize:vertical}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:16px 0 0}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}
+select{padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:var(--soft);color:var(--ink)}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 22px;background:var(--v);color:#fff;cursor:pointer;transition:transform .12s,background .12s}
+button:hover{background:var(--v2)}button:active{transform:scale(.97)}
+button.sec{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}button.sec:hover{background:var(--line)}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:20px;padding:42px 20px;text-align:center;color:var(--mute);cursor:pointer;background:var(--soft);font-weight:600}
+.drop.over,.drop:hover{border-color:var(--v);color:var(--v)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:18px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--v),var(--mint));transition:width .25s}
+.sum{color:var(--mute);font-size:14px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;margin-top:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--sh);content-visibility:auto;contain-intrinsic-size:260px}
+.tile .im{aspect-ratio:1;border-radius:14px;background:repeating-conic-gradient(var(--soft) 0 25%,var(--card) 0 50%) 0 0/16px 16px;display:grid;place-items:center;overflow:hidden}
+.tile img{width:100%;height:100%;object-fit:contain}
+.tile b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.chip{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.chip.ok{background:color-mix(in srgb,var(--mint) 22%,transparent);color:var(--ink)}.chip.warn{background:var(--sun);color:#3a2f00}.chip.err{background:color-mix(in srgb,var(--err) 18%,transparent);color:var(--err)}
+.tile .lk{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.tile button,.tile a button{padding:8px 10px;font-size:13px;border-radius:11px;width:100%}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="mark"><i></i><i></i><i></i><i></i></div>Avatar Link Studio</div>
+  <nav class="tabs"><a data-t="rb" class="on" tabindex="0">Аватари Roblox</a><a data-t="cp" tabindex="0">Стиснення фото</a><a data-t="up" tabindex="0">Посилання з фото</a></nav>
+</header>
+<main>
+
+<section id="rb" class="on">
+  <h2>Нік у Roblox, готове посилання</h2>
+  <p class="sub">Встав ніки. Сайт знайде аватар без фону у форматі WebP, сам підбере розмір так, щоб файл важив не більше ліміту, і одразу дасть пряме посилання. Реєстрація й налаштування не потрібні.</p>
+  <div class="panel">
+    <textarea id="names" placeholder="Builderman&#10;Roblox&#10;…по одному в рядок"></textarea>
+    <div class="row">
+      <label>Вигляд<select id="rtype"><option value="full">Весь аватар</option><option value="bust">Бюст</option><option value="head">Голова</option></select></label>
+      <label>Макс. вага файлу<select id="rlim"><option value="10240">10 КБ</option><option value="15360">15 КБ</option><option value="20480" selected>20 КБ</option><option value="30720">30 КБ</option><option value="0">Без ліміту (420 px)</option></select></label>
+      <button id="rgo">Створити посилання</button>
+    </div>
+    <div class="bar"><i id="rbar"></i></div>
+    <div class="row" style="margin-top:12px"><button class="sec" id="rcopy">Копіювати всі посилання</button><button class="sec" id="rcsv">Скачати CSV</button><span class="sum" id="rsum"></span></div>
+    <p class="note">Посилання готове одразу, як тільки Roblox віддав зображення (зазвичай 1–3 секунди). Це прямі посилання на сервери Roblox, тому кожен аватар унікальний сам по собі й нічого запам'ятовувати не потрібно.</p>
+  </div>
+  <div class="tiles" id="rtiles"></div>
+</section>
+
+<section id="cp">
+  <h2>Менше мегабайтів, той самий вигляд</h2>
+  <p class="sub">Сайт сам підбирає найнижчу якість, за якої фото візуально не відрізняється від оригіналу. Усе відбувається на твоєму пристрої, файли нікуди не відправляються.</p>
+  <div class="panel">
+    <div class="drop" id="cdrop" tabindex="0">Перетягни фото сюди або натисни, щоб вибрати</div><input type="file" id="cfile" accept="image/*" multiple hidden>
+    <div class="row">
+      <label>Режим<select id="cmode"><option value="0.985">Без помітних змін</option><option value="0.97">Збалансовано</option><option value="0.94">Максимальне стиснення</option></select></label>
+      <label>Формат<select id="cfmt"><option value="webp">WebP (найменший)</option><option value="jpeg">JPEG (сумісний)</option></select></label>
+      <label>Зменшити, якщо ширша за<select id="cw"><option value="0">Не змінювати розмір</option><option value="3840">3840 px</option><option value="2560">2560 px</option><option value="1920">1920 px</option></select></label>
+      <button class="sec" id="czip" disabled>Скачати все (ZIP)</button>
+    </div>
+    <p class="sum" id="csum" style="margin:14px 0 0"></p>
+  </div>
+  <div class="tiles" id="cout"></div>
+</section>
+<section id="up">
+  <h2>Фото, пряме посилання</h2>
+  <p class="sub">Сайт стискає фото до потрібної ваги і видає коротке унікальне пряме посилання. Однаковий код двічі не видається ніколи.</p>
+  <div class="panel">
+    <div class="drop" id="udrop" tabindex="0">Перетягни фото сюди або натисни, щоб вибрати</div><input type="file" id="ufile" accept="image/*" multiple hidden>
+    <div class="row">
+      <label>Макс. вага<select id="ulim"><option value="10240">10 КБ</option><option value="20480" selected>20 КБ</option><option value="51200">50 КБ</option><option value="102400">100 КБ</option><option value="0">Не стискати (до 1.5 МБ)</option></select></label>
+      <button class="sec" id="ucopy">Копіювати всі посилання</button><button class="sec" id="ucsv">Скачати CSV</button><span class="sum" id="usum"></span>
+    </div>
+  </div>
+  <div class="tiles" id="utiles"></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' МБ':Math.max(1,Math.round(n/1024))+' КБ';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
+const RB='roproxy.com';                         // єдина зовнішня залежність для аватарів
+const UPLOAD_API='';                            // адреса твого Cloudflare Worker, наприклад https://avatar-links.ІМ'Я.workers.dev
+const rb=(sub,p)=>`https://${sub}.${RB}${p}`;
+
+function tab(t){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));history.replaceState(null,'','#'+t)}
+document.querySelectorAll('.tabs a').forEach(a=>{a.onclick=()=>tab(a.dataset.t);a.onkeydown=e=>{if(e.key==='Enter')tab(a.dataset.t)}});
+if(location.hash.length>1&&document.getElementById(location.hash.slice(1)))tab(location.hash.slice(1));
+
+// ================= Roblox =================
+const TYPE={full:'avatar',bust:'avatar-bust',head:'avatar-headshot'};
+const LADDER=[420,352,180,150,100];            // розміри, які підтримує Roblox, від найбільшого
+async function tfetch(url,opts,ms=20000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
+async function rfetch(url,opts){
+  let last;
+  for(let i=0;i<5;i++){
+    try{const r=await tfetch(url,opts);if(r.status===429||r.status>=500){last=new Error('Roblox зайнятий ('+r.status+')');await sleep(1500*(i+1));continue}return r}
+    catch(e){last=e;await sleep(800*(i+1))}
+  }
+  throw new Error('Не вдалося з\'єднатися з Roblox: '+(last&&last.message||'помилка'));
+}
+async function resolveBatch(names){                 // до 100 ніків за один запит
+  const r=await rfetch(rb('users','/v1/usernames/users'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usernames:names,excludeBannedUsers:false})});
+  if(!r.ok)throw new Error('Roblox API: '+r.status);
+  const m=new Map();for(const u of (await r.json()).data||[])m.set(String(u.requestedUsername||u.name).toLowerCase(),{id:u.id,name:u.name});
+  return m;
+}
+async function thumbs(ids,type,size){               // до 100 аватарів за один запит, формат WebP
+  const out=new Map();let want=[...ids];
+  for(let a=0;a<8&&want.length;a++){
+    const r=await rfetch(rb('thumbnails',`/v1/users/${TYPE[type]}?userIds=${want.join(',')}&size=${size}x${size}&format=Webp&isCircular=false`));
+    if(r.status===400)return null;                   // цей розмір не підтримується
+    if(!r.ok)throw new Error('Roblox thumbnails: '+r.status);
+    const still=[];
+    for(const d of (await r.json()).data||[]){if(d.state==='Pending')still.push(d.targetId);else out.set(d.targetId,{state:d.state,url:d.imageUrl})}
+    want=still;if(want.length)await sleep(900);
+  }
+  want.forEach(id=>out.set(id,{state:'Pending'}));
+  return out;
+}
+async function pool(list,n,fn){const q=[...list];await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
+
+// ядро: приймає список ніків, повертає результати; ui — необов'язковий (оновлення плиток)
+async function runNames(names,o,upd=()=>{}){
+  const res=names.map(n=>({name:n,status:'wait'}));
+  const fail=(i,m)=>{res[i].status='err';res[i].msg=m;upd(i,res)};
+  async function chunk(idx){
+    const valid=[];
+    for(const i of idx){/^[A-Za-z0-9_]{3,20}$/.test(res[i].name)?valid.push(i):fail(i,'Некоректний нік')}
+    if(!valid.length)return;
+    let todo=[];
+    try{
+      const map=await resolveBatch(valid.map(i=>res[i].name));
+      for(const i of valid){const u=map.get(res[i].name.toLowerCase());if(u){res[i].id=u.id;res[i].name=u.name;todo.push(i)}else fail(i,'Користувача не знайдено')}
+    }catch(e){valid.forEach(i=>fail(i,e.message));return}
+    const ladder=o.limit?LADDER:[LADDER[0]];
+    for(let r=0;r<ladder.length&&todo.length;r++){
+      const size=ladder[r],last=r===ladder.length-1,next=[];
+      let got;
+      try{got=await thumbs(todo.map(i=>res[i].id),o.type,size)}catch(e){todo.forEach(i=>fail(i,e.message));return}
+      if(!got){if(last)todo.forEach(i=>fail(i,'Roblox не віддав зображення'));continue}
+      await pool(todo,6,async i=>{
+        const t=got.get(res[i].id);
+        if(!t||t.state!=='Completed'||!t.url){fail(i,t&&t.state==='Blocked'?'Аватар заблокований':'Roblox не згенерував аватар');return}
+        let bytes=null;try{const b=await tfetch(t.url);if(b.ok)bytes=(await b.blob()).size}catch{}
+        if(o.limit&&bytes!=null&&bytes>o.limit&&!last){next.push(i);return}
+        Object.assign(res[i],{status:'ok',url:t.url,px:size,bytes,over:!!(o.limit&&bytes!=null&&bytes>o.limit)});upd(i,res);
+      });
+      todo=next;
+    }
+  }
+  for(let i=0;i<names.length;i+=50)await chunk(Array.from({length:Math.min(50,names.length-i)},(_,k)=>i+k));
+  return res;
+}
+
+function mkTile(parent,name){
+  const d=document.createElement('div');d.className='tile';
+  d.innerHTML=`<div class="im"></div><b>${esc(name)}</b><span class="chip">пошук…</span><span class="lk"></span><button class="sec" hidden>Копіювати посилання</button>`;
+  parent.append(d);
+  const chip=d.querySelector('.chip'),btn=d.querySelector('button'),im=d.querySelector('.im'),lk=d.querySelector('.lk');
+  return r=>{
+    if(r.status==='err'){chip.textContent=r.msg;chip.className='chip err';return}
+    im.innerHTML=`<img src="${esc(r.url)}" alt="" loading="lazy">`;
+    chip.textContent=(r.bytes!=null?kb(r.bytes):'вага невідома')+' · '+(typeof r.px==='number'?r.px+' px':'оригінал')+(r.over?' · більше ліміту':'');
+    chip.className='chip '+(r.over?'warn':'ok');lk.textContent=r.url;btn.hidden=false;
+    btn.onclick=()=>{copy(r.url);btn.textContent='Скопійовано';setTimeout(()=>btn.textContent='Копіювати посилання',1200)};
+  };
+}
+let results=[];
+$('#rgo').onclick=async()=>{
+  const seen=new Set(),names=$('#names').value.split(/[\s,;]+/).map(s=>s.trim()).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase()));
+  if(!names.length)return;
+  $('#rgo').disabled=true;$('#rtiles').innerHTML='';results=[];
+  const tiles=names.map(n=>mkTile($('#rtiles'),n));
+  let finished=0,bad=0;
+  const upd=(i,res)=>{results=res;finished++;if(res[i].status==='err')bad++;tiles[i](res[i]);$('#rbar').style.width=finished/names.length*100+'%';$('#rsum').textContent=`${finished}/${names.length} · помилок: ${bad}`};
+  try{
+    results=await runNames(names,{type:$('#rtype').value,limit:+$('#rlim').value},upd);
+    const failed=results.filter(r=>r.status!=='ok').map(r=>r.name);
+    $('#rsum').textContent=`Готово: ${results.length-failed.length} з ${results.length}`+(failed.length?`. Невдалі ніки повернуто в поле, натисни кнопку ще раз.`:'');
+    if(failed.length)$('#names').value=failed.join('\n');
+  }catch(e){$('#rsum').textContent='Помилка: '+e.message}
+  $('#rgo').disabled=false;
+};
+$('#rcopy').onclick=()=>copy(results.filter(r=>r.status==='ok').map(r=>r.url).join('\n'));
+const download=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('#rcsv').onclick=()=>download('avatars.csv',new Blob(['nick,roblox_id,px,bytes,url\n'+results.filter(r=>r.status==='ok').map(r=>[r.name,r.id,r.px,r.bytes??'',r.url].join(',')).join('\n')],{type:'text/csv'}));
+
+// ================= Розумне стиснення фото =================
+const canvasOf=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const toBlob=(c,mime,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Не вдалося закодувати зображення')),mime,q));
+const lumaOf=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=c.width*c.height,y=new Float32Array(n);for(let i=0,j=0;i<n;i++,j+=4)y[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];return y};
+// SSIM по блоках 8x8 (0..1, чим ближче до 1, тим менше видно різницю)
+function ssim(a,b,w,h){
+  const C1=6.5025,C2=58.5225;let sum=0,cnt=0;
+  for(let by=0;by+8<=h;by+=8)for(let bx=0;bx+8<=w;bx+=8){
+    let ma=0,mb=0;
+    for(let y=0;y<8;y++){const o=(by+y)*w+bx;for(let x=0;x<8;x++){ma+=a[o+x];mb+=b[o+x]}}
+    ma/=64;mb/=64;let va=0,vb=0,cv=0;
+    for(let y=0;y<8;y++){const o=(by+y)*w+bx;for(let x=0;x<8;x++){const da=a[o+x]-ma,db=b[o+x]-mb;va+=da*da;vb+=db*db;cv+=da*db}}
+    va/=63;vb/=63;cv/=63;
+    sum+=((2*ma*mb+C1)*(2*cv+C2))/((ma*ma+mb*mb+C1)*(va+vb+C2));cnt++;
+  }
+  return cnt?sum/cnt:1;
+}
+const variance=y=>{let m=0;for(const v of y)m+=v;m/=y.length;let s=0;for(const v of y)s+=(v-m)*(v-m);return s/y.length};
+let webpOK=null;
+const canWebp=()=>webpOK??(webpOK=canvasOf(1,1).toDataURL('image/webp').startsWith('data:image/webp'));
+
+// підбирає найнижчу якість, при якій SSIM >= target, перевіряючи найдетальніший фрагмент фото
+async function smartEncode(file,{fmt,target,maxW}){
+  if(fmt==='webp'&&!canWebp())fmt='jpeg';
+  const mime='image/'+fmt,bmp=await createImageBitmap(file);
+  let w=bmp.width,h=bmp.height;if(maxW&&w>maxW){h=Math.round(h*maxW/w);w=maxW}
+  const full=canvasOf(w,h),g=full.getContext('2d');
+  if(fmt==='jpeg'){g.fillStyle='#fff';g.fillRect(0,0,w,h)}
+  g.drawImage(bmp,0,0,w,h);
+  const cw=Math.min(w,512)&~7,ch=Math.min(h,512)&~7;
+  let best=null,bestVar=-1;
+  if(cw<8||ch<8){return{blob:await toBlob(full,mime,.9),q:90,s:1,fmt,w,h}}
+  for(const [fx,fy] of [[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]]){
+    const x=Math.max(0,Math.min(w-cw,Math.round(w*fx-cw/2)))&~7,y=Math.max(0,Math.min(h-ch,Math.round(h*fy-ch/2)))&~7;
+    const c=canvasOf(cw,ch);c.getContext('2d').drawImage(full,x,y,cw,ch,0,0,cw,ch);
+    const l=lumaOf(c),v=variance(l);if(v>bestVar){bestVar=v;best={c,l}}
+  }
+  let lo=.35,hi=.97,q=hi,score=1;
+  for(let i=0;i<7;i++){
+    const mid=(lo+hi)/2,b=await toBlob(best.c,mime,mid);
+    const d=await createImageBitmap(b),dc=canvasOf(cw,ch);dc.getContext('2d').drawImage(d,0,0);
+    const sc=ssim(best.l,lumaOf(dc),cw,ch);
+    if(sc>=target){hi=mid;q=mid;score=sc}else lo=mid;
+  }
+  return{blob:await toBlob(full,mime,q),q:Math.round(q*100),s:score,fmt,w,h};
+}
+
+// ---- мінімальний ZIP (без стиснення), щоб скачати все одним файлом ----
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(~c)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz;
+  }
+  const cdSize=cd.reduce((s,p)=>s+p.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdSize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+
+function zone(dz,inp,fn){
+  dz.onclick=()=>inp.click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')inp.click()};
+  ['dragover','dragenter'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('over')}));
+  ['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('over')}));
+  dz.addEventListener('drop',e=>fn([...e.dataTransfer.files]));inp.onchange=()=>{fn([...inp.files]);inp.value=''};
+}
+let outs=[],sumBefore=0,sumAfter=0,busy=false;
+zone($('#cdrop'),$('#cfile'),async files=>{
+  files=files.filter(f=>f.type.startsWith('image/'));if(!files.length||busy)return;
+  busy=true;
+  for(const f of files){
+    const c=document.createElement('div');c.className='tile';c.innerHTML=`<b>${esc(f.name)}</b><span class="chip">Обробка…</span>`;$('#cout').prepend(c);
+    try{
+      const r=await smartEncode(f,{fmt:$('#cfmt').value,target:+$('#cmode').value,maxW:+$('#cw').value||0});
+      const base=f.name.replace(/\.[^.]+$/,'');let keep=r.blob.size<f.size;
+      const blob=keep?r.blob:f,name=keep?`${base}.${r.fmt==='jpeg'?'jpg':'webp'}`:f.name,url=URL.createObjectURL(blob);
+      sumBefore+=f.size;sumAfter+=blob.size;
+      let nm=name,k=1;while(outs.some(o=>o.name===nm))nm=name.replace(/(\.[^.]+)$/,`-${k++}$1`);
+      outs.push({name:nm,blob});$('#czip').disabled=false;
+      c.innerHTML=`<div class="im"><img src="${url}" alt=""></div><b>${esc(nm)}</b><span class="chip ${keep?'ok':'warn'}">${keep?`${kb(f.size)} → ${kb(blob.size)} · −${Math.round((1-blob.size/f.size)*100)}%`:'уже оптимізоване, залишено оригінал'}</span>${keep?`<span class="lk">якість ${r.q} · схожість ${r.s.toFixed(3)}</span>`:''}<a href="${url}" download="${esc(nm)}"><button class="sec">Скачати</button></a>`;
+      $('#csum').textContent=`Оброблено: ${outs.length} · було ${kb(sumBefore)}, стало ${kb(sumAfter)} (економія ${kb(Math.max(0,sumBefore-sumAfter))})`;
+    }catch(e){c.innerHTML=`<b>${esc(f.name)}</b><span class="chip err">${esc(e.message||'Помилка')}</span>`}
+  }
+  busy=false;
+});
+$('#czip').onclick=async()=>{
+  const files=[];for(const o of outs)files.push({name:o.name,data:new Uint8Array(await o.blob.arrayBuffer())});
+  download('compressed.zip',makeZip(files));
+};
+// ================= Фото -> пряме посилання =================
+// підбирає розмір і якість так, щоб вкластися в ліміт ваги, зберігши якомога більше деталей
+async function fitBudget(file,limit){
+  let fmt=canWebp()?'webp':'jpeg';const mime='image/'+fmt,bmp=await createImageBitmap(file);
+  const draw=w=>{const h=Math.max(1,Math.round(bmp.height*w/bmp.width)),c=canvasOf(w,h),g=c.getContext('2d');if(fmt==='jpeg'){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(bmp,0,0,w,h);return c};
+  const widths=[...new Set([1600,1280,1024,800,640,512,400,320,256,192,128].map(w=>Math.min(w,bmp.width)))].sort((a,b)=>b-a);
+  for(const w of widths){
+    const c=draw(w);let b=await toBlob(c,mime,.5);
+    if(b.size>limit)continue;
+    let lo=.5,hi=.92,best=b;
+    for(let i=0;i<5;i++){const mid=(lo+hi)/2,t=await toBlob(c,mime,mid);if(t.size<=limit){best=t;lo=mid}else hi=mid}
+    return{blob:best,w};
+  }
+  const w=widths[widths.length-1];return{blob:await toBlob(draw(w),mime,.3),w};
+}
+async function uploadBlob(blob){
+  let last;
+  for(let i=0;i<3;i++){
+    try{
+      const r=await tfetch(UPLOAD_API.replace(/\/$/,'')+'/upload',{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob},60000);
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.url)return j.url;
+      if(r.status<500)throw Object.assign(new Error(j.error||'Помилка завантаження ('+r.status+')'),{final:true});
+      last=new Error(j.error||'Сервер недоступний ('+r.status+')');
+    }catch(e){if(e.final)throw e;last=e}
+    await sleep(800*(i+1));
+  }
+  throw new Error(last&&last.message||'Не вдалося завантажити');
+}
+let uRes=[];
+zone($('#udrop'),$('#ufile'),async files=>{
+  files=files.filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  const limit=+$('#ulim').value,tiles=files.map(f=>mkTile($('#utiles'),f.name));
+  if(!UPLOAD_API){tiles.forEach(t=>t({status:'err',msg:'Не вказано UPLOAD_API у index.html'}));return}
+  let done=0,bad=0;
+  await pool(files.map((_,i)=>i),3,async i=>{
+    const f=files[i],r={name:f.name};
+    try{
+      let blob=f,w=null;
+      if(limit){const x=await fitBudget(f,limit);blob=x.blob;w=x.w;r.over=blob.size>limit}
+      else if(f.size>1500000)throw new Error('Файл більший за 1.5 МБ');
+      r.url=await uploadBlob(blob);r.bytes=blob.size;r.px=w||'orig';r.status='ok';
+    }catch(e){r.status='err';r.msg=e.message||'Помилка';bad++}
+    uRes.push(r);tiles[i](r);done++;$('#usum').textContent=`${done}/${files.length} · помилок: ${bad}`;
+  });
+});
+$('#ucopy').onclick=()=>copy(uRes.filter(r=>r.status==='ok').map(r=>r.url).join('\n'));
+$('#ucsv').onclick=()=>download('photos.csv',new Blob(['name,bytes,url\n'+uRes.filter(r=>r.status==='ok').map(r=>[r.name,r.bytes,r.url].join(',')).join('\n')],{type:'text/csv'}));
+if(!UPLOAD_API){document.querySelector('.tabs a[data-t="up"]').remove();$('#up').remove();if(!document.querySelector('section.on'))tab('rb')}
+</script>
+</body>
+</html>
